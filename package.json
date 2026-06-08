@@ -12,7 +12,9 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "desktop:dev": "pnpm --filter veritext-desktop dev",
     "desktop:build": "pnpm --filter veritext-desktop build",
-    "desktop:package": "pnpm --filter veritext-desktop package"
+    "desktop:package": "pnpm --filter veritext-desktop package",
+    "backend:dev": "pnpm --filter @veritext/backend dev",
+    "backend:build": "pnpm --filter @veritext/backend build"
   },
   "devDependencies": {
     "turbo": "^2.0.0",
