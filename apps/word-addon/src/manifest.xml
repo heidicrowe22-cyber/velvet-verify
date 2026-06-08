@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xsi:type="TaskPaneApp">
+  
+  <Id>c7a8d9e0-f1b2-3c4d-5e6f-7a8b9c0d1e2f</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>VeriText</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="VeriText AI Detector"/>
+  <Description DefaultValue="Detect AI-generated text in real-time with per-sentence confidence scores."/>
+  
+  <IconUrl DefaultValue="https://cdn.veritext.app/word-addon/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://cdn.veritext.app/word-addon/icon-64.png"/>
+  <SupportUrl DefaultValue="https://veritext.app/support"/>
+  
+  <AppDomains>
+    <AppDomain>localhost</AppDomain>
+    <AppDomain>cdn.veritext.app</AppDomain>
+    <AppDomain>api.veritext.app</AppDomain>
+  </AppDomains>
+  
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://cdn.veritext.app/word-addon/taskpane.html"/>
+  </DefaultSettings>
+  
+  <Permissions>ReadWriteDocument</Permissions>
+  
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" 
+                     xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <FunctionFile DefaultValue="https://cdn.veritext.app/word-addon/commands.html"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <CustomTab id="VeriTextTab">
+              <Label resid="VeriText.TabLabel"/>
+              <Group id="VeriTextGroup">
+                <Label resid="VeriText.GroupLabel"/>
+                <Control xsi:type="Button" id="VeriTextOpenButton">
+                  <Label resid="VeriText.OpenButtonLabel"/>
+                  <Supertip>
+                    <Title resid="VeriText.OpenButtonLabel"/>
+                    <Description resid="VeriText.OpenButtonDescription"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="VeriText.Icon16"/>
+                    <bt:Image size="32" resid="VeriText.Icon32"/>
+                    <bt:Image size="80" resid="VeriText.Icon80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <SourceLocation resid="VeriText.TaskPaneUrl"/>
+                  </Action>
+                </Control>
+              </Group>
+            </CustomTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    
+    <Resources>
+      <bt:Images>
+        <bt:Image id="VeriText.Icon16" DefaultValue="https://cdn.veritext.app/word-addon/icon-16.png"/>
+        <bt:Image id="VeriText.Icon32" DefaultValue="https://cdn.veritext.app/word-addon/icon-32.png"/>
+        <bt:Image id="VeriText.Icon80" DefaultValue="https://cdn.veritext.app/word-addon/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="VeriText.TaskPaneUrl" DefaultValue="https://cdn.veritext.app/word-addon/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="VeriText.TabLabel" DefaultValue="VeriText"/>
+        <bt:String id="VeriText.GroupLabel" DefaultValue="AI Detection"/>
+        <bt:String id="VeriText.OpenButtonLabel" DefaultValue="Open VeriText"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="VeriText.OpenButtonDescription" DefaultValue="Open VeriText AI Detector side panel"/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
