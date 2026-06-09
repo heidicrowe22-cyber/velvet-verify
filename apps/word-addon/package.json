@@ -1,0 +1,27 @@
+{
+  "name": "veritext-word-addon",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VeriText Microsoft Word Add-in (Office.js) - task pane with detection results",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "lint": "eslint src/",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@veritext/shared-ui": "workspace:*",
+    "@veritext/api-client": "workspace:*",
+    "@veritext/config": "workspace:*",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/office-js": "^1.0.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@vitejs/plugin-react": "^4.0.0",
+    "typescript": "^5.4.0",
+    "vite": "^5.0.0"
+  }
+}

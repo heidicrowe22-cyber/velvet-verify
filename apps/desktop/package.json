@@ -1,0 +1,24 @@
+{
+  "name": "veritext-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VeriText Electron desktop application - system tray, local HTTP server, and detection engine integration",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "dev": "tsc && electron .",
+    "build": "tsc",
+    "lint": "eslint src/",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "@veritext/detection-engine": "workspace:*",
+    "@veritext/shared-ui": "workspace:*",
+    "@veritext/api-client": "workspace:*",
+    "@veritext/config": "workspace:*"
+  }
+}

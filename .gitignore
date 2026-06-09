@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.turbo/
+*.tsbuildinfo
+.env
+.env.local
+*.onnx
+!packages/detection-engine/models/.gitkeep
