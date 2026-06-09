@@ -1,3 +1,10 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+onlyBuiltDependencies:
+  - electron
+  - esbuild
+  - onnxruntime-node
+  - "@prisma/engines"
+  - prisma

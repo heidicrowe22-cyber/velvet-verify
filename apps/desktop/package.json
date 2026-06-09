@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "VeriText - AI text detection for educators",
   "main": "./out/main/index.js",
+  "private": true,
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
@@ -11,12 +12,17 @@
     "package:mac": "electron-vite build && electron-builder --mac --config electron-builder.yml",
     "package:linux": "electron-vite build && electron-builder --linux --config electron-builder.yml",
     "lint": "eslint . --ext .ts,.tsx",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf out dist"
   },
   "dependencies": {
     "electron-store": "^8.1.0",
     "electron-updater": "^6.1.0",
-    "active-win": "^9.0.0"
+    "active-win": "^9.0.0",
+    "@veritext/detection-engine": "workspace:*",
+    "@veritext/shared-ui": "workspace:*",
+    "@veritext/api-client": "workspace:*",
+    "@veritext/config": "workspace:*"
   },
   "devDependencies": {
     "@electron-toolkit/preload": "^3.0.0",

@@ -1,45 +1,66 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import morgan from 'morgan';
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import redis from '@fastify/redis';
+import rawBody from '@fastify/raw-body';
 import dotenv from 'dotenv';
-
 import authRoutes from './routes/auth';
 import detectRoutes from './routes/detect';
 import subscribeRoutes from './routes/subscribe';
-import adminRoutes from './routes/admin';
 import userRoutes from './routes/user';
-import { authenticate } from './middleware/auth';
+import adminRoutes from './routes/admin';
 
 dotenv.config();
 
-const app = express();
-const port = process.env.PORT || 3001;
-
-app.use(helmet());
-app.use(cors());
-app.use(express.json());
-app.use(morgan('dev'));
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok' });
+const fastify = Fastify({
+  logger: true,
 });
 
-// Auth Routes
-app.use('/api/v1/auth', authRoutes);
+const start = async () => {
+  try {
+    // Basic Security & CORS
+    await fastify.register(helmet);
+    await fastify.register(cors, {
+      origin: process.env.ALLOWED_ORIGINS?.split(',') || '*',
+    });
 
-// Detection Routes
-app.use('/api/v1/detect', authenticate, detectRoutes);
+    // Redis connection for Rate Limiting
+    if (process.env.REDIS_URL) {
+      await fastify.register(redis, { url: process.env.REDIS_URL });
+      
+      await fastify.register(rateLimit, {
+        max: 100,
+        timeWindow: '1 minute',
+        redis: fastify.redis,
+      });
+    } else {
+      await fastify.register(rateLimit, {
+        max: 100,
+        timeWindow: '1 minute',
+      });
+    }
 
-// Subscription Routes
-app.use('/api/v1/subscribe', subscribeRoutes);
+    // Health Check
+    fastify.get('/health', async () => {
+      return { status: 'ok' };
+    });
 
-// User Routes
-app.use('/api/v1/user', userRoutes);
+    // API Routes
+    await fastify.register(authRoutes, { prefix: '/api/v1/auth' });
+    await fastify.register(detectRoutes, { prefix: '/api/v1/detect' });
+    await fastify.register(subscribeRoutes, { prefix: '/api/v1/subscribe' });
+    await fastify.register(userRoutes, { prefix: '/api/v1/user' });
+    await fastify.register(adminRoutes, { prefix: '/api/v1/admin' });
 
-// Admin Routes
-app.use('/api/v1/admin', adminRoutes);
+    const port = parseInt(process.env.PORT || '3001');
+    await fastify.listen({ port, host: '0.0.0.0' });
+    
+    console.log(`VeriText Fastify Backend listening on port ${port}`);
+  } catch (err) {
+    fastify.log.error(err);
+    process.exit(1);
+  }
+};
 
-app.listen(port, () => {
-  console.log(`VeriText Backend listening on port ${port}`);
-});
+start();

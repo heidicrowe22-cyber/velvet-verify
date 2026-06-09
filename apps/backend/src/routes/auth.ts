@@ -1,77 +1,75 @@
-import { Router } from 'express';
+import { FastifyInstance, FastifyPluginOptions } from 'fastify';
 import { supabase } from '../services/supabase';
 
-const router: Router = Router();
+export default async function authRoutes(fastify: FastifyInstance, _options: FastifyPluginOptions) {
+  // Register with email and password
+  fastify.post('/register', async (request, reply) => {
+    const { email, password } = request.body as any;
+    
+    if (!email || !password) {
+      return reply.status(400).send({ error: 'Email and password are required' });
+    }
 
-// Register with email and password
-router.post('/register', async (req, res) => {
-  const { email, password } = req.body;
-  
-  if (!email || !password) {
-    return res.status(400).json({ error: 'Email and password are required' });
-  }
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+    });
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
+    if (error) {
+      return reply.status(400).send({ error: error.message });
+    }
+
+    return reply.status(201).send(data);
   });
 
-  if (error) {
-    return res.status(400).json({ error: error.message });
-  }
+  // Login with email and password
+  fastify.post('/login', async (request, reply) => {
+    const { email, password } = request.body as any;
 
-  res.status(201).json(data);
-});
+    if (!email || !password) {
+      return reply.status(400).send({ error: 'Email and password are required' });
+    }
 
-// Login with email and password
-router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
-  if (!email || !password) {
-    return res.status(400).json({ error: 'Email and password are required' });
-  }
+    if (error) {
+      return reply.status(401).send({ error: error.message });
+    }
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
+    return reply.send(data);
   });
 
-  if (error) {
-    return res.status(401).json({ error: error.message });
-  }
+  // Google SSO callback/exchange
+  fastify.post('/google', async (request, reply) => {
+    const { id_token } = request.body as any;
 
-  res.json(data);
-});
+    if (!id_token) {
+      return reply.status(400).send({ error: 'ID token is required' });
+    }
 
-// Google SSO callback/exchange
-router.post('/google', async (req, res) => {
-  const { id_token } = req.body;
+    const { data, error } = await supabase.auth.signInWithIdToken({
+      provider: 'google',
+      token: id_token,
+    });
 
-  if (!id_token) {
-    return res.status(400).json({ error: 'ID token is required' });
-  }
+    if (error) {
+      return reply.status(401).send({ error: error.message });
+    }
 
-  const { data, error } = await supabase.auth.signInWithIdToken({
-    provider: 'google',
-    token: id_token,
+    return reply.send(data);
   });
 
-  if (error) {
-    return res.status(401).json({ error: error.message });
-  }
+  // Sign out
+  fastify.post('/logout', async (_request, reply) => {
+    const { error } = await supabase.auth.signOut();
+    
+    if (error) {
+      return reply.status(400).send({ error: error.message });
+    }
 
-  res.json(data);
-});
-
-// Sign out
-router.post('/logout', async (_req, res) => {
-  const { error } = await supabase.auth.signOut();
-  
-  if (error) {
-    return res.status(400).json({ error: error.message });
-  }
-
-  res.json({ message: 'Logged out successfully' });
-});
-
-export default router;
+    return reply.send({ message: 'Logged out successfully' });
+  });
+}

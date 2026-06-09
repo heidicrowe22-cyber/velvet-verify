@@ -1,11 +1,11 @@
-import { Request, Response, NextFunction } from 'express';
+import { FastifyRequest, FastifyReply } from 'fastify';
 import { supabase } from '../services/supabase';
 
-export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
-  const authHeader = req.headers.authorization;
+export const authenticate = async (request: FastifyRequest, reply: FastifyReply) => {
+  const authHeader = request.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Missing or invalid authorization header' });
+    return reply.status(401).send({ error: 'Missing or invalid authorization header' });
   }
 
   const token = authHeader.split(' ')[1];
@@ -13,9 +13,8 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
   const { data, error } = await supabase.auth.getUser(token);
 
   if (error || !data.user) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return reply.status(401).send({ error: 'Unauthorized' });
   }
 
-  (req as any).user = data.user;
-  next();
+  (request as any).user = data.user;
 };

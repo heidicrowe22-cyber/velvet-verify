@@ -1,49 +1,52 @@
-import { Router } from 'express';
+import { FastifyInstance, FastifyPluginOptions } from 'fastify';
 import { prisma } from '@veritext/db';
 import { authenticate } from '../middleware/auth';
 
-const router: Router = Router();
+export default async function userRoutes(fastify: FastifyInstance, _options: FastifyPluginOptions) {
+  fastify.addHook('preHandler', authenticate);
 
-// Get current user profile
-router.get('/me', authenticate, async (req: any, res) => {
-  const user = await prisma.user.findUnique({
-    where: { id: req.user.id },
-    include: { subscription: true },
+  // Get current user profile
+  fastify.get('/me', async (request, reply) => {
+    const user = await prisma.user.findUnique({
+      where: { id: (request as any).user.id },
+      include: { subscription: true },
+    });
+
+    if (!user) {
+      return reply.status(404).send({ error: 'User not found' });
+    }
+
+    return reply.send(user);
   });
 
-  if (!user) {
-    return res.status(404).json({ error: 'User not found' });
-  }
+  // Get user scan history
+  fastify.get('/scans', async (request, reply) => {
+    const { limit = '10', offset = '0' } = request.query as any;
+    
+    const scans = await prisma.scan.findMany({
+      where: { userId: (request as any).user.id },
+      orderBy: { createdAt: 'desc' },
+      take: parseInt(limit),
+      skip: parseInt(offset),
+    });
 
-  res.json(user);
-});
-
-// Get user scan history
-router.get('/scans', authenticate, async (req: any, res) => {
-  const scans = await prisma.scan.findMany({
-    where: { userId: req.user.id },
-    orderBy: { createdAt: 'desc' },
+    return reply.send(scans);
   });
 
-  res.json(scans);
-});
+  // Get user usage stats
+  fastify.get('/usage', async (request, reply) => {
+    const subscription = await prisma.subscription.findUnique({
+      where: { userId: (request as any).user.id },
+    });
 
-// Get user usage stats
-router.get('/usage', authenticate, async (req: any, res) => {
-  const subscription = await prisma.subscription.findUnique({
-    where: { userId: req.user.id },
+    const scanCount = await prisma.scan.count({
+      where: { userId: (request as any).user.id },
+    });
+
+    return reply.send({
+      scans_used: scanCount,
+      scans_limit: subscription?.plan === 'INDIVIDUAL' ? 100 : 0,
+      plan: subscription?.plan || 'FREE',
+    });
   });
-
-  // Simplified usage tracking
-  const scanCount = await prisma.scan.count({
-    where: { userId: req.user.id },
-  });
-
-  res.json({
-    scans_used: scanCount,
-    scans_limit: subscription?.plan === 'INDIVIDUAL' ? 100 : 0,
-    plan: subscription?.plan || 'FREE',
-  });
-});
-
-export default router;
+}
