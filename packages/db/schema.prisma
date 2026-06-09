@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  INDIVIDUAL
+  SCHOOL_ADMIN
+  ENTERPRISE_ADMIN
+  SUPER_ADMIN
+}
+
+enum Plan {
+  FREE
+  INDIVIDUAL
+  SCHOOL
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String?
+  googleId      String?   @unique
+  role          Role      @default(INDIVIDUAL)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  subscription  Subscription?
+  scans         Scan[]
+  teams         TeamMember[]
+  managedTeams  Team[]    @relation("TeamAdmin")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid())
+  userId               String             @unique
+  user                 User               @relation(fields: [userId], references: [id])
+  stripeCustomerId     String             @unique
+  stripeSubscriptionId String?            @unique
+  plan                 Plan               @default(FREE)
+  status               SubscriptionStatus @default(INCOMPLETE)
+  currentPeriodEnd     DateTime?
+}
+
+model Scan {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  documentHash  String
+  overallScore  Float
+  sentenceScores Json     // Array of { text: string, score: float, ai_generated: boolean }
+  metadata      Json     // { filename: string, source: string, character_count: number }
+  createdAt     DateTime @default(now())
+}
+
+model Team {
+  id        String       @id @default(uuid())
+  name      String
+  adminId   String
+  admin     User         @relation("TeamAdmin", fields: [adminId], references: [id])
+  members   TeamMember[]
+  createdAt DateTime     @default(now())
+}
+
+model TeamMember {
+  teamId   String
+  team     Team     @relation(fields: [teamId], references: [id])
+  userId   String
+  user     User     @relation(fields: [userId], references: [id])
+  joinedAt DateTime @default(now())
+
+  @@id([teamId, userId])
+}
