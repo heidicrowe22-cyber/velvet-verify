@@ -1,129 +1,177 @@
-import { parentPort } from 'worker_threads';
+/**
+ * Detection Worker Thread
+ * Runs in a Node.js worker_threads context.
+ * Loads the @veritext/detection-engine and handles detection requests
+ * from the main process via message passing.
+ */
 
-interface WorkerRequest {
-  type: 'detect';
-  payload: {
-    text: string;
-    documentId?: string;
-  };
+import { parentPort, workerData } from 'worker_threads';
+import { DetectionEngine } from '@veritext/detection-engine';
+import type {
+  DetectionConfig,
+  ModelVariant,
+} from '@veritext/detection-engine';
+
+interface WorkerInitData {
+  modelVariant?: ModelVariant;
+  modelPath?: string;
+  maxSequenceLength?: number;
 }
 
-interface SentenceScore {
-  text: string;
-  startIndex: number;
-  endIndex: number;
-  aiProb: number;
-  label: 'low' | 'medium' | 'high' | 'very-high';
+interface WorkerRequest {
+  type: 'init' | 'detect' | 'isReady' | 'getModelInfo' | 'dispose';
+  payload?: unknown;
+  requestId: string;
 }
 
 interface WorkerResponse {
-  type: 'result';
-  payload: {
-    overallScore: number;
-    sentences: SentenceScore[];
-    summary: {
-      wordCount: number;
-      sentenceCount: number;
-      avgScore: number;
-      processingTimeMs: number;
-    };
-  };
+  type: 'init' | 'detect' | 'isReady' | 'getModelInfo' | 'dispose' | 'error';
+  payload?: unknown;
+  requestId: string;
+  error?: string;
 }
 
-// Handle messages from the main process
+// Engine instance — initialized once
+let engine: DetectionEngine | null = null;
+
+/**
+ * Send a response back to the main thread.
+ */
+function respond(response: WorkerResponse): void {
+  if (parentPort) {
+    parentPort.postMessage(response);
+  }
+}
+
+/**
+ * Handle incoming messages from the main thread.
+ */
 if (parentPort) {
   parentPort.on('message', async (request: WorkerRequest) => {
-    if (request.type === 'detect') {
-      const startTime = Date.now();
-      const result = await runDetection(request.payload.text);
-      const processingTimeMs = Date.now() - startTime;
-      result.summary.processingTimeMs = processingTimeMs;
-
-      const response: WorkerResponse = {
-        type: 'result',
-        payload: result,
-      };
-      parentPort.postMessage(response);
+    try {
+      switch (request.type) {
+        case 'init':
+          await handleInit(request);
+          break;
+        case 'detect':
+          await handleDetect(request);
+          break;
+        case 'isReady':
+          respond({
+            type: 'isReady',
+            payload: engine?.isReady() ?? false,
+            requestId: request.requestId,
+          });
+          break;
+        case 'getModelInfo':
+          respond({
+            type: 'getModelInfo',
+            payload: engine?.getModelInfo() ?? null,
+            requestId: request.requestId,
+          });
+          break;
+        case 'dispose':
+          await handleDispose(request);
+          break;
+        default:
+          respond({
+            type: 'error',
+            error: `Unknown request type: ${request.type}`,
+            requestId: request.requestId,
+          });
+      }
+    } catch (err) {
+      respond({
+        type: 'error',
+        error: err instanceof Error ? err.message : String(err),
+        requestId: request.requestId,
+      });
     }
   });
 }
 
 /**
- * Run AI detection on the provided text.
- * For the MVP, uses a simplified statistical approach.
- * Will be replaced with ONNX model inference once @veritext/detection-engine is integrated.
+ * Initialize the detection engine with the given config.
  */
-async function runDetection(text: string): Promise<WorkerResponse['payload']> {
-  // Split into sentences (simple approach)
-  const sentences = text
-    .split(/[.!?]+/)
-    .filter((s) => s.trim().length > 0)
-    .map((s) => s.trim());
+async function handleInit(request: WorkerRequest): Promise<void> {
+  const data = request.payload as WorkerInitData | undefined;
 
-  // Simple heuristic scoring for MVP:
-  // - Counts of certain "AI-like" patterns
-  // - Will be replaced by actual ONNX model inference
-  const aiPatterns = [
-    /\b(furthermore|moreover|additionally|consequently)\b/i,
-    /\b(it is (imperative|essential|crucial|noteworthy) to)\b/i,
-    /\b(in conclusion|to summarize|as discussed)\b/i,
-    /\b(firstly|secondly|thirdly|lastly)\b/i,
-    /\b(therefore|thus|hence|thereby)\b/i,
-  ];
-
-  const sentenceScores: SentenceScore[] = sentences.map((sentence) => {
-    const sentenceStart = text.indexOf(sentence);
-    let aiScore = 0.15; // Base: assume human
-
-    // Check for AI patterns
-    let patternMatches = 0;
-    for (const pattern of aiPatterns) {
-      if (pattern.test(sentence)) {
-        patternMatches++;
-      }
-    }
-
-    // Adjust score based on pattern density
-    if (patternMatches > 0) {
-      aiScore += patternMatches * 0.15;
-    }
-
-    // Sentence length factor (AI tends to write medium-length sentences)
-    const words = sentence.split(/\s+/).length;
-    if (words >= 15 && words <= 30) {
-      aiScore += 0.05;
-    }
-
-    // Clamp and create label
-    aiScore = Math.min(Math.max(aiScore, 0), 0.95);
-
-    return {
-      text: sentence + '.',
-      startIndex: sentenceStart >= 0 ? sentenceStart : 0,
-      endIndex: sentenceStart >= 0 ? sentenceStart + sentence.length : sentence.length,
-      aiProb: aiScore,
-      label: getLabel(aiScore),
-    };
-  });
-
-  const avgScore =
-    sentenceScores.reduce((sum, s) => sum + s.aiProb, 0) / sentenceScores.length;
-
-  return {
-    overallScore: Math.round(avgScore * 100),
-    sentences: sentenceScores,
-    summary: {
-      wordCount: text.split(/\s+/).length,
-      sentenceCount: sentenceScores.length,
-      avgScore: Math.round(avgScore * 100),
-      processingTimeMs: 0, // filled in by caller
-    },
+  const config: DetectionConfig = {
+    modelVariant: data?.modelVariant ?? 'standard',
+    modelPath: data?.modelPath,
+    maxSequenceLength: data?.maxSequenceLength ?? 256,
   };
+
+  engine = new DetectionEngine(config);
+  await engine.initialize();
+
+  respond({
+    type: 'init',
+    payload: {
+      ready: true,
+      modelVariant: config.modelVariant,
+      maxSequenceLength: config.maxSequenceLength,
+    },
+    requestId: request.requestId,
+  });
 }
 
-function getLabel(aiProb: number): 'low' | 'medium' | 'high' | 'very-high' {
-  if (aiProb < 0.3) return 'low';
-  if (aiProb < 0.7) return 'medium';
-  if (aiProb < 0.9) return 'high';
-  return 'very-high';
+/**
+ * Run detection on the provided text.
+ */
+async function handleDetect(request: WorkerRequest): Promise<void> {
+  if (!engine) {
+    respond({
+      type: 'error',
+      error: 'Detection engine not initialized. Send init first.',
+      requestId: request.requestId,
+    });
+    return;
+  }
+
+  const payload = request.payload as { text: string } | undefined;
+  if (!payload?.text) {
+    respond({
+      type: 'error',
+      error: 'No text provided for detection.',
+      requestId: request.requestId,
+    });
+    return;
+  }
+
+  const result = await engine.detect(payload.text);
+
+  respond({
+    type: 'detect',
+    payload: result,
+    requestId: request.requestId,
+  });
+}
+
+/**
+ * Dispose of the detection engine.
+ */
+async function handleDispose(request: WorkerRequest): Promise<void> {
+  if (engine) {
+    await engine.dispose();
+    engine = null;
+  }
+
+  respond({
+    type: 'dispose',
+    payload: { disposed: true },
+    requestId: request.requestId,
+  });
+}
+
+// If init data was passed via workerData, auto-initialize
+const initData = workerData as WorkerInitData | undefined;
+if (initData) {
+  handleInit({
+    type: 'init',
+    payload: initData,
+    requestId: 'auto-init',
+  }).catch((err) => {
+    console.error('[DetectionWorker] Auto-init failed:', err);
+  });
 }

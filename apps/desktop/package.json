@@ -16,7 +16,7 @@
   "dependencies": {
     "electron-store": "^8.1.0",
     "electron-updater": "^6.1.0",
-    "active-win": "^9.0.0"
+    "@veritext/detection-engine": "workspace:*"
   },
   "devDependencies": {
     "@electron-toolkit/preload": "^3.0.0",
