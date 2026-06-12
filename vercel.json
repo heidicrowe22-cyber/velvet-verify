@@ -1,7 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "pnpm install --frozen-lockfile --filter @veritext/backend --filter @veritext/db",
-  "buildCommand": "pnpm --filter @veritext/backend build",
-  "outputDirectory": "apps/backend/dist",
   "framework": null
 }
