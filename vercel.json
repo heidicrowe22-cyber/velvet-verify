@@ -1,6 +1,6 @@
 {
   "installCommand": "pnpm install --no-frozen-lockfile",
-  "buildCommand": "pnpm --filter @veritext/db generate && pnpm --filter @veritext/db build && pnpm --filter @veritext/backend build",
+  "buildCommand": "pnpm build",
   "outputDirectory": "apps/backend/dist",
   "framework": null
 }
