@@ -1,6 +1,6 @@
 {
   "installCommand": "pnpm install --no-frozen-lockfile",
-  "buildCommand": "npx prisma generate --schema=packages/db/schema.prisma && pnpm --filter @veritext/backend build",
+ "buildCommand": "pnpm --filter @veritext/backend build",
   "outputDirectory": "apps/backend/dist",
   "framework": null
 }
